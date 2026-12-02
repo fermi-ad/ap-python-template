@@ -1,6 +1,7 @@
 name: Continuous Integration & Continuous Delivery
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -42,7 +43,7 @@ jobs:
 
   check-renamed:
     runs-on: ubuntu-latest
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@v6
       - name: Verify rename script has been run
@@ -69,8 +70,8 @@ jobs:
 
   delivery:
     needs: [ setup, integration, check-renamed ]
-    # Only deploys on pushes to main, not on pull request events. Also skips the first run of the workflow, which gets triggered when the new repository is created from the template.
-    if: github.run_number != 1 && github.event_name == 'push'
+    # Deploys on manual runs and pushes to main, except the initial push when a repository is created from the template.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.run_number != 1)
     uses: fermi-ad/.github/.github/workflows/ap-python-deployment.yaml@main
     secrets: inherit
     with:
